@@ -30,6 +30,25 @@ void ucitajSliku(ifstream &in){
       cout<<endl;
   }
 }
+vector<vector <double>> pomnoziMat(vector<vector<double>> a,vector<vector<double>>b ){
+
+    if(a[0].size()!=b.size()){
+        cout<<"lose dimenzije matrica"<<endl;
+        exit(0);
+    }
+    vector<vector<double>> mat;
+
+    mat.resize(a.size());
+    for(int i=0;i<mat.size();i++)
+      mat[i].resize(b[0].size());
+
+    for(int i=0;i<a.size();i++)
+        for(int j=0;j<b[0].size();j++)
+            for(int z=0;z<a[i].size();z++)
+                mat[i][j]+= a[i][z] * b[z][j];
+
+    return mat;
+}
 int main(){
 
   ifstream in("DATA/TRENING/train-images.idx3-ubyte",ios::binary);
