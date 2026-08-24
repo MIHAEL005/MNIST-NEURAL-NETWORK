@@ -49,24 +49,38 @@ vector<vector <double>> pomnoziMat(vector<vector<double>> a,vector<vector<double
 
     return mat;
 }
+void ucitajLabelu(ifstream &in){
+  unsigned char labela = uBajt(in);
+  cout<<(int)labela<<endl;
+}
 int main(){
 
-  ifstream in("DATA/TRENING/train-images.idx3-ubyte",ios::binary);
-  int  mn=0,broj_slika=0,broj_redova=0,broj_kolona=0;
+  ifstream inSlika("DATA/TRENING/train-images.idx3-ubyte",ios::binary);
+  ifstream inLabela("DATA/TRENING/train-labels.idx1-ubyte",ios::binary);
 
-  mn=uInt(in);
-  broj_slika=uInt(in);
-  broj_redova=uInt(in);
-  broj_kolona=uInt(in);
+  int  mnSlika=0,broj_slika=0,broj_redova=0,broj_kolona=0;
+
+  mnSlika=uInt(inSlika);
+  broj_slika=uInt(inSlika);
+  broj_redova=uInt(inSlika);
+  broj_kolona=uInt(inSlika);
+
+  int mnLabela=0,broj_labela=0;
+
+  mnLabela=uInt(inLabela);
+  broj_labela=uInt(inLabela);
+
+  cout<<"magic number Slika:"<<mnSlika<<endl;
+  cout<<"broj slika:"<<broj_slika<<endl;
+  cout<<"broj redova:"<<broj_redova<<endl;
+  cout<<"broj kolona:"<<broj_kolona<<endl;
+  cout<<endl<<"magic number Labela:"<<mnLabela<<endl;
+  cout<<"broj labela:"<<broj_labela<<endl;
 
 
-  cout<<mn<<endl;
-  cout<<broj_slika<<endl;
-  cout<<broj_redova<<endl;
-  cout<<broj_kolona<<endl;
-
-  for(int i=1;i<=3;i++){
-    ucitajSliku(in);
+  for(int i=1;i<=20;i++){
+    ucitajSliku(inSlika);
+    ucitajLabelu(inLabela);
     cout<<endl;
 
   }
