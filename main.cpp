@@ -14,10 +14,12 @@ int uInt(ifstream &in){
   //cout<<"opa"<<(int)bajt[0]<<(int)bajt[1]<<(int)bajt[2]<<" "<<(int)bajt[3]<<endl;
   return A;
 }
-void ucitajSliku(ifstream &in){
+vector<unsigned char> ucitajSliku(ifstream &in){
+  vector <unsigned char> slika;
   for(int i=1;i<=28;i++){
       for(int j=1;j<=28;j++){
           unsigned char piksel = uBajt(in);
+          slika.push_back(piksel);
           //cout<<(int)piksel<<" ";
           if (piksel > 128)
             cout << "#";
@@ -29,6 +31,7 @@ void ucitajSliku(ifstream &in){
       }
       cout<<endl;
   }
+  return slika;
 }
 vector<vector <double>> pomnoziMat(vector<vector<double>> a,vector<vector<double>>b ){
 
@@ -49,10 +52,28 @@ vector<vector <double>> pomnoziMat(vector<vector<double>> a,vector<vector<double
 
     return mat;
 }
-void ucitajLabelu(ifstream &in){
+vector <double> VekxMat(vector<unsigned char> a,vector<vector<double>>b ){
+
+    if(a.size()!=b[0].size()){
+        cout<<"lose dimenzije matrica"<<endl;
+        exit(0);
+    }
+    vector<double> vek;
+
+    vek.resize(b[0].size());
+
+    for(int i=0;i<b.size();i++)
+        for(int j=0;j<b[0].size();j++)
+            vek[i]+= (double)a[j] * b[i][j];
+
+    return vek;
+}
+unsigned char ucitajLabelu(ifstream &in){
   unsigned char labela = uBajt(in);
   cout<<(int)labela<<endl;
+  return labela;
 }
+
 int main(){
 
   ifstream inSlika("DATA/TRENING/train-images.idx3-ubyte",ios::binary);
@@ -77,11 +98,42 @@ int main(){
   cout<<endl<<"magic number Labela:"<<mnLabela<<endl;
   cout<<"broj labela:"<<broj_labela<<endl;
 
+  vector <vector<double>> W1;
+  vector<double> H1;
+  vector<double> Z1;
+  vector <double> b1;
+
+  for(int i=0;i<64;i++){
+    vector <double > a;
+    for(int j=0;j<784;j++){
+      a.push_back((double)(rand()%4)/5  );
+      if(rand()%2==0)a[j]*=-1;
+      if(rand()%4)a[j]+=1;
+    }
+    W1.push_back(a);
+  }
+  for(int i=0;i<64;i++){
+      b1.push_back((double)(rand()%4)/5  );
+      if(rand()%2==0)b1[i]*=-1;
+      if(rand()%4)b1[i]+=1;
+  }
+
+
 
   for(int i=1;i<=20;i++){
-    ucitajSliku(inSlika);
+    vector <unsigned char> slika;
+    vector <unsigned char> labela;
+
+    slika= ucitajSliku(inSlika);
+
     ucitajLabelu(inLabela);
     cout<<endl;
+
+    H1=VekxMat(slika,W1);
+
+    for(int i=0;i<H1.size();i++)
+        H1[i]+=b1[i];
+
 
   }
 
