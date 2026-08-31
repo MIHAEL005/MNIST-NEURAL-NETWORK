@@ -14,12 +14,12 @@ int uInt(ifstream &in){
   //cout<<"opa"<<(int)bajt[0]<<(int)bajt[1]<<(int)bajt[2]<<" "<<(int)bajt[3]<<endl;
   return A;
 }
-vector<unsigned char> ucitajSliku(ifstream &in){
-  vector <unsigned char> slika;
+vector<double> ucitajSliku(ifstream &in){
+  vector <double> slika;
   for(int i=1;i<=28;i++){
       for(int j=1;j<=28;j++){
           unsigned char piksel = uBajt(in);
-          slika.push_back(piksel);
+          slika.push_back((double)(piksel)/255.0);
           //cout<<(int)piksel<<" ";
           if (piksel > 128)
             cout << "#";
@@ -52,15 +52,15 @@ vector<vector <double>> pomnoziMat(vector<vector<double>> a,vector<vector<double
 
     return mat;
 }
-vector <double> VekxMat(vector<unsigned char> a,vector<vector<double>>b ){
-
+vector <double> VekxMat(vector<double> a,vector<vector<double>>b ){
+    cout<<a.size()<<" "<<b.size()<<endl;
     if(a.size()!=b[0].size()){
         cout<<"lose dimenzije matrica"<<endl;
         exit(0);
     }
     vector<double> vek;
 
-    vek.resize(b[0].size());
+    vek.resize(b.size());
 
     for(int i=0;i<b.size();i++)
         for(int j=0;j<b[0].size();j++)
@@ -73,7 +73,9 @@ unsigned char ucitajLabelu(ifstream &in){
   cout<<(int)labela<<endl;
   return labela;
 }
-
+double sigmoid(double x){
+  return 1.0/ (1.0 + exp(-x));
+}
 int main(){
 
   ifstream inSlika("DATA/TRENING/train-images.idx3-ubyte",ios::binary);
@@ -99,40 +101,77 @@ int main(){
   cout<<"broj labela:"<<broj_labela<<endl;
 
   vector <vector<double>> W1;
-  vector<double> H1;
   vector<double> Z1;
   vector <double> b1;
 
+  vector <vector<double>> W2;
+  vector<double> Z2;
+  vector <double> b2;
+
+  default_random_engine gen;
+  gen.seed(123);
+  uniform_real_distribution<double> d(-0.05,0.05);
+
   for(int i=0;i<64;i++){
     vector <double > a;
-    for(int j=0;j<784;j++){
-      a.push_back((double)(rand()%4)/5  );
-      if(rand()%2==0)a[j]*=-1;
-      if(rand()%4)a[j]+=1;
-    }
+    for(int j=0;j<784;j++)
+      a.push_back(d(gen));
     W1.push_back(a);
   }
   for(int i=0;i<64;i++){
-      b1.push_back((double)(rand()%4)/5  );
-      if(rand()%2==0)b1[i]*=-1;
-      if(rand()%4)b1[i]+=1;
+      b1.push_back(d(gen));
   }
 
+  for(int i=0;i<10;i++){
+    vector <double > a;
+    for(int j=0;j<64;j++)
+      a.push_back(d(gen));
+    W2.push_back(a);
+  }
 
+  for(int i=0;i<10;i++){
+      b2.push_back(d(gen) );
+  }
 
-  for(int i=1;i<=20;i++){
-    vector <unsigned char> slika;
-    vector <unsigned char> labela;
+  for(int i=1;i<=2;i++){
+    vector <double> slika;
+    double labela;
+    vector<double> H1,H2;
 
     slika= ucitajSliku(inSlika);
 
-    ucitajLabelu(inLabela);
+    labela=(double)ucitajLabelu(inLabela);
     cout<<endl;
 
-    H1=VekxMat(slika,W1);
+    Z1=VekxMat(slika,W1);
 
-    for(int i=0;i<H1.size();i++)
-        H1[i]+=b1[i];
+    for(int i=0;i<Z1.size();i++)
+        Z1[i]+=b1[i];
+
+    for(int i=0;i<Z1.size();i++)
+        H1.push_back(sigmoid(Z1[i]));
+
+    Z2=VekxMat(H1,W2);
+
+    for(int i=0;i<Z2.size();i++)
+        Z2[i]+=b2[i];
+
+    for(int i=0;i<Z2.size();i++)
+        H2.push_back(sigmoid(Z2[i]));
+
+    for(int i=0;i<10;i++){
+        cout<<i<<" "<<H2[i]<<endl;
+    }
+    double pred=0,maxi=0;
+    for(int i=0;i<10;i++){
+        if(H2[i]>maxi){
+          maxi=H2[i];
+          pred=i;
+        }
+    }
+
+
+
 
 
   }
