@@ -21,15 +21,17 @@ vector<double> ucitajSliku(ifstream &in){
           unsigned char piksel = uBajt(in);
           slika.push_back((double)(piksel)/255.0);
           //cout<<(int)piksel<<" ";
+          /*
           if (piksel > 128)
             cout << "#";
           else
             cout << " ";
+            */
           //printf("%4u",piksel);
           //if(piksel<125)cout<<0;
           //else cout<<1;
       }
-      cout<<endl;
+     // cout<<endl;
   }
   return slika;
 }
@@ -53,7 +55,7 @@ vector<vector <double>> pomnoziMat(vector<vector<double>> a,vector<vector<double
     return mat;
 }
 vector <double> VekxMat(vector<double> a,vector<vector<double>>b ){
-    cout<<a.size()<<" "<<b.size()<<endl;
+    //cout<<a.size()<<" "<<b.size()<<endl;
     if(a.size()!=b[0].size()){
         cout<<"lose dimenzije matrica"<<endl;
         exit(0);
@@ -70,7 +72,7 @@ vector <double> VekxMat(vector<double> a,vector<vector<double>>b ){
 }
 unsigned char ucitajLabelu(ifstream &in){
   unsigned char labela = uBajt(in);
-  cout<<(int)labela<<endl;
+ // cout<<(int)labela<<endl;
   return labela;
 }
 double sigmoid(double x){
@@ -80,6 +82,8 @@ int main(){
 
   ifstream inSlika("DATA/TRENING/train-images.idx3-ubyte",ios::binary);
   ifstream inLabela("DATA/TRENING/train-labels.idx1-ubyte",ios::binary);
+  ifstream inSlikaTest("DATA/TEST/t10k-images.idx3-ubyte",ios::binary);
+  ifstream inLabelaTest("DATA/TEST/t10k-labels.idx1-ubyte",ios::binary);
 
   int  mnSlika=0,broj_slika=0,broj_redova=0,broj_kolona=0;
 
@@ -93,12 +97,15 @@ int main(){
   mnLabela=uInt(inLabela);
   broj_labela=uInt(inLabela);
 
+  /*
   cout<<"magic number Slika:"<<mnSlika<<endl;
   cout<<"broj slika:"<<broj_slika<<endl;
   cout<<"broj redova:"<<broj_redova<<endl;
   cout<<"broj kolona:"<<broj_kolona<<endl;
   cout<<endl<<"magic number Labela:"<<mnLabela<<endl;
   cout<<"broj labela:"<<broj_labela<<endl;
+  */
+
 
   vector <vector<double>> W1;
   vector<double> Z1;
@@ -133,15 +140,19 @@ int main(){
       b2.push_back(d(gen) );
   }
 
-  for(int i=1;i<=2;i++){
+  for(int i=1;i<=60000;i++){
     vector <double> slika;
+    vector <double> res(10);
     double labela;
     vector<double> H1,H2;
+
+
 
     slika= ucitajSliku(inSlika);
 
     labela=(double)ucitajLabelu(inLabela);
-    cout<<endl;
+    //cout<<endl;
+    res[labela]=1;
 
     Z1=VekxMat(slika,W1);
 
@@ -159,9 +170,117 @@ int main(){
     for(int i=0;i<Z2.size();i++)
         H2.push_back(sigmoid(Z2[i]));
 
-    for(int i=0;i<10;i++){
-        cout<<i<<" "<<H2[i]<<endl;
+    vector <vector<double>> newW2;
+    vector <vector<double>> newW1;
+
+    vector <double> Delta2(W2.size());
+    double lr=0.01;
+
+    for(int k=0;k<res.size();k++){
+        double eror=0;
+        eror = res[k] - H2[k];
+
+        double delta2= 2*eror * H2[k]*(1 - H2[k]);
+
+        Delta2[k]=delta2;
+
+        vector <double> red(W2[0].size());
+        for(int i=0;i<W2[k].size();i++){
+            red[i]=W2[k][i] + delta2 * H1[i] *lr;
+        }
+        newW2.push_back(red);
+
+        b2[k]+= delta2 *lr;
+
+
     }
+    for(int k=0;k<W1.size();k++){
+        double suma=0;
+
+        for(int i=0;i<W2.size();i++)
+            suma+= W2[i][k] * Delta2[i];
+
+        double delta1 = suma * H1[k] * (1 - H1[k]) ;
+
+        vector <double> red(W1[0].size());
+
+
+        for(int i=0;i<W1[0].size();i++){
+            red[i]= W1[k][i]+ delta1 * slika[i] * lr;
+        }
+        newW1.push_back(red);
+
+        b1[k]+= delta1 * lr;
+
+    }
+
+    W1=newW1;
+    W2=newW2;
+
+  }
+/// TESTTT
+
+
+
+
+cout<<"zavrsio trening "<<endl;
+cout<<"krecem test"<<endl;
+
+
+
+  int  mnSlikaTest=0,broj_slikaTest=0,broj_redovaTest=0,broj_kolonaTest=0;
+
+  mnSlikaTest=uInt(inSlikaTest);
+  broj_slikaTest=uInt(inSlikaTest);
+  broj_redovaTest=uInt(inSlikaTest);
+  broj_kolonaTest=uInt(inSlikaTest);
+
+  int mnLabelaTest=0,broj_labelaTest=0;
+
+  mnLabelaTest=uInt(inLabelaTest);
+  broj_labelaTest=uInt(inLabelaTest);
+
+  /*
+  cout<<"magic number Slika:"<<mnSlikaTest<<endl;
+  cout<<"broj slika:"<<broj_slikaTest<<endl;
+  cout<<"broj redova:"<<broj_redovaTest<<endl;
+  cout<<"broj kolona:"<<broj_kolonaTest<<endl;
+  cout<<endl<<"magic number Labela:"<<mnLabelaTest<<endl;
+  cout<<"broj labela:"<<broj_labelaTest<<endl;
+  */
+
+
+  double preciznost=0;
+
+
+  for(int i=1;i<=10000;i++){
+    vector <double> slika;
+    double labela;
+    vector<double> H1,H2;
+
+
+
+    slika= ucitajSliku(inSlikaTest);
+
+    labela=(double)ucitajLabelu(inLabelaTest);
+    //cout<<endl;
+
+    Z1=VekxMat(slika,W1);
+
+    for(int i=0;i<Z1.size();i++)
+        Z1[i]+=b1[i];
+
+    for(int i=0;i<Z1.size();i++)
+        H1.push_back(sigmoid(Z1[i]));
+
+    Z2=VekxMat(H1,W2);
+
+    for(int i=0;i<Z2.size();i++)
+        Z2[i]+=b2[i];
+
+    for(int i=0;i<Z2.size();i++)
+        H2.push_back(sigmoid(Z2[i]));
+
     double pred=0,maxi=0;
     for(int i=0;i<10;i++){
         if(H2[i]>maxi){
@@ -169,15 +288,40 @@ int main(){
           pred=i;
         }
     }
+    /*
+    for(int i=0;i<slika.size();i++){
+         if (slika[i] > 0.5)
+            cout << "#";
+          else
+            cout << " ";
+        if(i%28==0)cout<<endl;
+    }
+    cout<<endl;
+    */
+    if(pred == labela )preciznost++;
 
-
-
-
-
+    //cout<<"predikcija: "<<pred<<endl;
+    //cout<<"labela: "<<labela<<endl;
   }
+
+  cout<<preciznost/10000<<endl;
+
 
 
 
 
   return 0;
 }
+/*
+  784
+   |
+   v
+   64
+   |
+   v
+   10
+
+
+
+
+*/
