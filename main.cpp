@@ -14,6 +14,19 @@ int uInt(ifstream &in){
   //cout<<"opa"<<(int)bajt[0]<<(int)bajt[1]<<(int)bajt[2]<<" "<<(int)bajt[3]<<endl;
   return A;
 }
+vector<double> ucitajSlikuBMP(ifstream &in){
+  vector <double> slika(28*28);
+  in.seekg(54, ios::beg);
+  for(int i=0;i<=27;i++){
+      for(int j=0;j<=27;j++){
+          unsigned char piksel1 = uBajt(in);
+          unsigned char piksel2 = uBajt(in);
+          unsigned char piksel3 = uBajt(in);
+          slika[(27-i)*28+j]=((double)(piksel1)/255.0);
+      }
+  }
+  return slika;
+}
 vector<double> ucitajSliku(ifstream &in){
   vector <double> slika;
   for(int i=1;i<=28;i++){
@@ -35,7 +48,7 @@ vector<double> ucitajSliku(ifstream &in){
   }
   return slika;
 }
-vector<vector <double>> pomnoziMat(vector<vector<double>> a,vector<vector<double>>b ){
+vector<vector <double>> pomnoziMat(vector<vector<double>> &a,vector<vector<double>>&b ){
 
     if(a[0].size()!=b.size()){
         cout<<"lose dimenzije matrica"<<endl;
@@ -54,8 +67,7 @@ vector<vector <double>> pomnoziMat(vector<vector<double>> a,vector<vector<double
 
     return mat;
 }
-vector <double> VekxMat(vector<double> a,vector<vector<double>>b ){
-    //cout<<a.size()<<" "<<b.size()<<endl;
+vector <double> VekxMat(vector<double> &a,vector<vector<double>> &b ){
     if(a.size()!=b[0].size()){
         cout<<"lose dimenzije matrica"<<endl;
         exit(0);
@@ -140,7 +152,13 @@ int main(){
       b2.push_back(d(gen) );
   }
 
+   vector <vector<double>> newW2;
+   vector <vector<double>> newW1;
+
+for(int epoh=0;epoh<2;epoh++){
   for(int i=1;i<=60000;i++){
+    newW1.clear();
+    newW2.clear();
     vector <double> slika;
     vector <double> res(10);
     double labela;
@@ -170,8 +188,7 @@ int main(){
     for(int i=0;i<Z2.size();i++)
         H2.push_back(sigmoid(Z2[i]));
 
-    vector <vector<double>> newW2;
-    vector <vector<double>> newW1;
+
 
     vector <double> Delta2(W2.size());
     double lr=0.01;
@@ -202,22 +219,28 @@ int main(){
 
         double delta1 = suma * H1[k] * (1 - H1[k]) ;
 
-        vector <double> red(W1[0].size());
+       // vector <double> red(W1[0].size());
 
 
         for(int i=0;i<W1[0].size();i++){
-            red[i]= W1[k][i]+ delta1 * slika[i] * lr;
+            W1[k][i]+= delta1 * slika[i] * lr;
         }
-        newW1.push_back(red);
+        //newW1.push_back(red);
 
         b1[k]+= delta1 * lr;
 
     }
 
-    W1=newW1;
+   // W1=newW1;
     W2=newW2;
 
   }
+  inSlika.clear();
+  inLabela.clear();
+  inSlika.seekg(16, ios::beg);
+  inLabela.seekg(8, ios::beg);
+  cout<<"zavrsena " << epoh <<" -ta epoha"<<endl;
+}
 /// TESTTT
 
 
@@ -253,17 +276,26 @@ cout<<"krecem test"<<endl;
   double preciznost=0;
 
 
-  for(int i=1;i<=10000;i++){
+  while(true){
     vector <double> slika;
     double labela;
     vector<double> H1,H2;
 
+    string odobrenje;
 
 
+    cin>>odobrenje;
+    if(odobrenje=="q")return 0;
+    ifstream moja_slika("cifra.bmp", ios::binary);
+
+
+    slika=ucitajSlikuBMP(moja_slika);
+    /*
     slika= ucitajSliku(inSlikaTest);
 
     labela=(double)ucitajLabelu(inLabelaTest);
     //cout<<endl;
+    */
 
     Z1=VekxMat(slika,W1);
 
@@ -288,23 +320,14 @@ cout<<"krecem test"<<endl;
           pred=i;
         }
     }
-    /*
-    for(int i=0;i<slika.size();i++){
-         if (slika[i] > 0.5)
-            cout << "#";
-          else
-            cout << " ";
-        if(i%28==0)cout<<endl;
+    cout<<pred<<endl;
+   // if(pred == labela )preciznost++;
+
+    moja_slika.seekg(0);
+
     }
-    cout<<endl;
-    */
-    if(pred == labela )preciznost++;
 
-    //cout<<"predikcija: "<<pred<<endl;
-    //cout<<"labela: "<<labela<<endl;
-  }
-
-  cout<<preciznost/10000<<endl;
+  //cout<<preciznost/10000<<endl;
 
 
 
