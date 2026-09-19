@@ -155,7 +155,11 @@ int main(){
    vector <vector<double>> newW2;
    vector <vector<double>> newW1;
 
-for(int epoh=0;epoh<2;epoh++){
+
+   vector <double> slike[60000];
+   vector <double> labele;
+
+for(int epoh=0;epoh<1;epoh++){
   for(int i=1;i<=60000;i++){
     newW1.clear();
     newW2.clear();
@@ -167,8 +171,11 @@ for(int epoh=0;epoh<2;epoh++){
 
 
     slika= ucitajSliku(inSlika);
+    if(epoh==0)slike[i-1]=slika;
 
     labela=(double)ucitajLabelu(inLabela);
+    if(epoh==0)labele.push_back(labela);
+
     //cout<<endl;
     res[labela]=1;
 
@@ -276,11 +283,17 @@ cout<<"krecem test"<<endl;
   double preciznost=0;
 
 
-  while(true){
+  for(int a=0;a<1000;a++){
     vector <double> slika;
     double labela;
     vector<double> H1,H2;
 
+
+    slika= ucitajSliku(inSlikaTest);
+
+    labela=(double)ucitajLabelu(inLabelaTest);
+
+    /*
     string odobrenje;
 
 
@@ -290,6 +303,8 @@ cout<<"krecem test"<<endl;
 
 
     slika=ucitajSlikuBMP(moja_slika);
+    */
+
     /*
     slika= ucitajSliku(inSlikaTest);
 
@@ -297,6 +312,7 @@ cout<<"krecem test"<<endl;
     //cout<<endl;
     */
 
+    /*
     Z1=VekxMat(slika,W1);
 
     for(int i=0;i<Z1.size();i++)
@@ -320,14 +336,32 @@ cout<<"krecem test"<<endl;
           pred=i;
         }
     }
-    cout<<pred<<endl;
-   // if(pred == labela )preciznost++;
+    */
+    double mini=1e9,br_slike=0;
+    for(int i=0;i<60000;i++){
+        double suma=0;
+        for(int j=0;j<784;j++){
+            suma+= (slike[i][j]-slika[j])*(slike[i][j]-slika[j]);
+            if(suma>mini)break;
+        }
+        if(suma<mini){
+            mini=suma;
+            br_slike=i;
+        }
+    }
+    double pred=labele[br_slike];
 
-    moja_slika.seekg(0);
+
+
+    //cout<<pred<<endl;
+
+    if(pred == labela )preciznost++;
+
+//    moja_slika.seekg(0);
 
     }
 
-  //cout<<preciznost/10000<<endl;
+  cout<<preciznost/1000<<endl;
 
 
 
