@@ -27,12 +27,14 @@ vector<double> ucitajSlikuBMP(ifstream &in){
   }
   return slika;
 }
-vector<double> ucitajSliku(ifstream &in){
-  vector <double> slika;
+vector<vector<double>> ucitajSliku(ifstream &in){
+  vector<vector <double>> slika;
   for(int i=1;i<=28;i++){
+      vector <double > red;
       for(int j=1;j<=28;j++){
+
           unsigned char piksel = uBajt(in);
-          slika.push_back((double)(piksel)/255.0);
+          red.push_back((double)(piksel)/255.0);
           //cout<<(int)piksel<<" ";
           /*
           if (piksel > 128)
@@ -44,6 +46,7 @@ vector<double> ucitajSliku(ifstream &in){
           //if(piksel<125)cout<<0;
           //else cout<<1;
       }
+      slika.push_back(red);
      // cout<<endl;
   }
   return slika;
@@ -90,6 +93,16 @@ unsigned char ucitajLabelu(ifstream &in){
 double sigmoid(double x){
   return 1.0/ (1.0 + exp(-x));
 }
+
+struct cvor{
+  int labela;
+  int suma;
+
+  bool operator<(const cvor& drugi) const {
+        return suma < drugi.suma;
+    }
+};
+
 int main(){
 
   ifstream inSlika("DATA/TRENING/train-images.idx3-ubyte",ios::binary);
@@ -127,13 +140,17 @@ int main(){
   vector<double> Z2;
   vector <double> b2;
 
+  vector<vector<vector <double>>> filteri;
+  vector<vector<vector <double>>> mape;
+
+
   default_random_engine gen;
   gen.seed(123);
   uniform_real_distribution<double> d(-0.05,0.05);
 
   for(int i=0;i<64;i++){
     vector <double > a;
-    for(int j=0;j<784;j++)
+    for(int j=0;j<26*26;j++)
       a.push_back(d(gen));
     W1.push_back(a);
   }
@@ -152,18 +169,60 @@ int main(){
       b2.push_back(d(gen) );
   }
 
+
+
+   for(int i=0;i<1;i++){
+      vector <vector<double>>z;
+      for(int j=0;j<3;j++){
+          vector <double> a;
+          for(int k=0;k<3;k++){
+              a.push_back(d(gen));
+          }
+          z.push_back(a);
+
+      }
+      filteri.push_back(z);
+  }
+
+
+
+  /*
+  filteri.push_back({{1,1,1},{0,0,0},{-1,-1,-1}});
+  filteri.push_back({{1,0,-1},{1,0,-1},{1,0,-1}});
+*/
+
+
+
+
+  /*
+  for(int i=0;i<8;i++){
+      for(int j=0;j<3;j++){
+
+          for(int k=0;k<3;k++){
+              cout<<filteri[i][j][k]<<" ";
+          }
+          cout<<endl;
+
+      }
+      cout<<endl;
+  }
+  */
+
    vector <vector<double>> newW2;
    vector <vector<double>> newW1;
+
+
+
 
 
    vector <double> slike[60000];
    vector <double> labele;
 
 for(int epoh=0;epoh<1;epoh++){
-  for(int i=1;i<=60000;i++){
+  for(int x=1;x<=6000;x++){
     newW1.clear();
     newW2.clear();
-    vector <double> slika;
+    vector<vector <double>> slika;
     vector <double> res(10);
     double labela;
     vector<double> H1,H2;
@@ -171,15 +230,37 @@ for(int epoh=0;epoh<1;epoh++){
 
 
     slika= ucitajSliku(inSlika);
-    if(epoh==0)slike[i-1]=slika;
+    //if(epoh==0)slike[i-1]=slika;
 
     labela=(double)ucitajLabelu(inLabela);
     if(epoh==0)labele.push_back(labela);
 
+    vector <double> vek;
+    vector<vector<double>> skup;
+
+    for(int i=0;i<1;i++){
+        for(int r=0;r<26;r++){
+            for(int k=0;k<26;k++){
+                double blok=0;
+                for(int j=0;j<3;j++){
+                    for(int z=0;z<3;z++){
+                        blok+=slika[r+j][k+z] * filteri[i][j][z];
+                    }
+                }
+                vek.push_back(blok);
+            }
+        }
+    }
+
+
+
+
+
+
     //cout<<endl;
     res[labela]=1;
 
-    Z1=VekxMat(slika,W1);
+    Z1=VekxMat(vek,W1);
 
     for(int i=0;i<Z1.size();i++)
         Z1[i]+=b1[i];
@@ -218,28 +299,75 @@ for(int epoh=0;epoh<1;epoh++){
 
 
     }
+    vector <double> Delta1(W1.size());
+
     for(int k=0;k<W1.size();k++){
         double suma=0;
 
         for(int i=0;i<W2.size();i++)
             suma+= W2[i][k] * Delta2[i];
 
+
+
         double delta1 = suma * H1[k] * (1 - H1[k]) ;
+        Delta1[k]=delta1;
 
-       // vector <double> red(W1[0].size());
-
-
+        vector <double> red2(W1[0].size());
         for(int i=0;i<W1[0].size();i++){
-            W1[k][i]+= delta1 * slika[i] * lr;
+           red2[i]=W1[k][i]+ delta1 * vek[i] * lr;
         }
-        //newW1.push_back(red);
+        newW1.push_back(red2);
 
         b1[k]+= delta1 * lr;
-
     }
 
-   // W1=newW1;
+    vector <double> Delta0(26*26);
+
+    for(int i=0;i<26*26;i++){
+        for(int j=0;j<64;j++){
+              Delta0[i]+=W1[j][i]*Delta1[j];
+        }
+    }
+
+    vector <vector<double>> DelFil(3,vector<double>(3));
+
+
+    for(int r=0;r<26;r++){
+        for(int k=0;k<26;k++){
+
+            int index= r*26+k;
+
+            for(int i=0;i<3;i++){
+                for(int j=0;j<3;j++){
+                    DelFil[i][j]+= slika[r+i][k+j]*Delta0[index];
+                }
+            }
+        }
+    }
+    for(int i=0;i<3;i++){
+        for(int j=0;j<3;j++){
+            filteri[0][i][j]+= lr* DelFil[i][j];
+        }
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    W1=newW1;
     W2=newW2;
+
+    if(x%10000==0)cout<<"zavrseno 10000 slika"<<endl;
 
   }
   inSlika.clear();
@@ -247,6 +375,7 @@ for(int epoh=0;epoh<1;epoh++){
   inSlika.seekg(16, ios::beg);
   inLabela.seekg(8, ios::beg);
   cout<<"zavrsena " << epoh <<" -ta epoha"<<endl;
+
 }
 /// TESTTT
 
@@ -283,15 +412,33 @@ cout<<"krecem test"<<endl;
   double preciznost=0;
 
 
-  for(int a=0;a<1000;a++){
-    vector <double> slika;
+  for(int a=0;a<10000;a++){
+    vector<vector <double>> slika;
     double labela;
     vector<double> H1,H2;
+
 
 
     slika= ucitajSliku(inSlikaTest);
 
     labela=(double)ucitajLabelu(inLabelaTest);
+
+
+    vector <double> vek;
+
+    for(int i=0;i<1;i++){
+        for(int r=0;r<26;r++){
+            for(int k=0;k<26;k++){
+                double blok=0;
+                for(int j=0;j<3;j++){
+                    for(int z=0;z<3;z++){
+                        blok+=slika[r+j][k+z] * filteri[i][j][z];
+                    }
+                }
+                vek.push_back(blok);
+            }
+        }
+    }
 
     /*
     string odobrenje;
@@ -312,8 +459,8 @@ cout<<"krecem test"<<endl;
     //cout<<endl;
     */
 
-    /*
-    Z1=VekxMat(slika,W1);
+
+    Z1=VekxMat(vek,W1);
 
     for(int i=0;i<Z1.size();i++)
         Z1[i]+=b1[i];
@@ -336,24 +483,43 @@ cout<<"krecem test"<<endl;
           pred=i;
         }
     }
-    */
+
+
+    /*
+    priority_queue <struct cvor> Pq;
+
+
     double mini=1e9,br_slike=0;
     for(int i=0;i<60000;i++){
         double suma=0;
         for(int j=0;j<784;j++){
             suma+= (slike[i][j]-slika[j])*(slike[i][j]-slika[j]);
-            if(suma>mini)break;
+            if (Pq.size() == 13 && suma > Pq.top().suma) {
+                break;
+            }
         }
-        if(suma<mini){
-            mini=suma;
-            br_slike=i;
+        struct cvor Pom;
+        Pom.labela=labele[i];
+        Pom.suma=suma;
+        Pq.push(Pom);
+
+        if(Pq.size()>13)Pq.pop();
+    }
+    vector<int> poj(10);
+    while(Pq.size()){
+       poj[Pq.top().labela]++;
+       Pq.pop();
+    }
+
+    double pred=0,maxi=0;
+    for(int i=0;i<10;i++){
+        if(poj[i]>maxi){
+          maxi=poj[i];
+          pred=i;
         }
     }
-    double pred=labele[br_slike];
-
-
-
     //cout<<pred<<endl;
+    */
 
     if(pred == labela )preciznost++;
 
@@ -361,7 +527,7 @@ cout<<"krecem test"<<endl;
 
     }
 
-  cout<<preciznost/1000<<endl;
+  cout<<preciznost/10000<<endl;
 
 
 
